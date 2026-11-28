@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
 
-const SRC = fs.readFileSync(process.argv[2] || path.join(__dirname, "..", "content.js"), "utf8");
+const SRC = fs.readFileSync(process.argv[2] || path.join(__dirname, "..", "extension", "content.js"), "utf8");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const header = (name, extra = "") =>
