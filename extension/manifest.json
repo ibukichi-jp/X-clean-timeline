@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X Clean Timeline",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの広告ツイートを隠します。",
   "content_scripts": [
     {

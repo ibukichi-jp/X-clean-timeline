@@ -1,6 +1,6 @@
 {
   "name": "x-clean-timeline",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの広告ポストを隠すChrome拡張機能",
   "engines": {
