@@ -20,3 +20,43 @@
   ) {
   display: none !important;
 }
+
+/*
+ * 右サイドバーの折りたたみ（content.js が <html> に xct-sidebar-collapsed を付ける）
+ * 畳んでいる間はサイドバーを消し、タイムラインの最大幅（600px）を外して空いた幅まで広げる。
+ * r-1ye8kvj は X が max-width: 600px に使っているクラス。
+ * ポストのボタン列（role="group"）も同じクラスを持つが、広げると間延びするので除外する。
+ */
+html.xct-sidebar-collapsed [data-testid="sidebarColumn"] {
+  display: none !important;
+}
+
+html.xct-sidebar-collapsed [data-testid="primaryColumn"],
+html.xct-sidebar-collapsed [data-testid="primaryColumn"] .r-1ye8kvj:not([role="group"]) {
+  max-width: none !important;
+}
+
+/* 折りたたみボタン（画面右上） */
+#xct-sidebar-toggle {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 0; /* X のメニューやダイアログ（z-index: 1）より下にする */
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, 0.25);
+  color: inherit;
+  font-size: 16px;
+  line-height: 36px;
+  cursor: pointer;
+}
+
+#xct-sidebar-toggle:hover {
+  background: rgba(128, 128, 128, 0.4);
+}
+
+#xct-sidebar-toggle[hidden] {
+  display: none;
+}

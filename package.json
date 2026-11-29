@@ -1,13 +1,13 @@
 {
   "name": "x-clean-timeline",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
-  "description": "X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの広告ポストと右サイドバーの検索以外の項目を隠すChrome拡張機能",
+  "description": "X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの広告ポストと右サイドバーの検索以外の項目を隠して折りたためるようにするChrome拡張機能",
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "test": "node tests/content.test.js && node tests/sidebar.test.js"
+    "test": "node tests/content.test.js && node tests/sidebar.test.js && node tests/sidebar-toggle.test.js"
   },
   "devDependencies": {
     "jsdom": "31.0.1"

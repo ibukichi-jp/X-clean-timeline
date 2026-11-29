@@ -1,6 +1,7 @@
 // X Clean Timeline
 // 1. ホームの「おすすめ / For you」タブを非表示にし、「フォロー中」を自動で選択
 // 2. タイムライン上の広告（プロモーション）ポストを非表示
+// 3. 右サイドバーを折りたたむボタンを追加（畳むとタイムラインを広げる）
 
 (() => {
   "use strict";
@@ -26,6 +27,8 @@
     placement: '[data-testid="placementTracking"]',
     pixel: '[data-testid="top-impression-pixel"]',
     userName: '[data-testid="User-Name"]',
+    sidebar: '[data-testid="sidebarColumn"]',
+    searchInput: '[data-testid="sidebarColumn"] [data-testid="SearchBox_Search_Input"]',
     // 広告ラベルを探すときに除外する場所（本文・表示名・リンクカード・動画）
     labelExclude:
       '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="videoPlayer"]',
@@ -132,6 +135,69 @@
     }
   }
 
+  // ---- 3. 右サイドバーの折りたたみ ----
+  // 畳んでいる間は <html> にこのクラスを付ける（隠す処理と幅の調整は styles.css 側）
+  const COLLAPSED = "xct-sidebar-collapsed";
+  const STORAGE_KEY = "xct-sidebar-collapsed";
+
+  // 保存がなければ畳んだ状態から始める
+  function loadCollapsed() {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  }
+
+  let toggle = null;
+
+  function updateToggle() {
+    if (!toggle) return;
+    const collapsed = document.documentElement.classList.contains(COLLAPSED);
+    const label = collapsed ? "検索欄を表示" : "検索欄を隠す";
+    toggle.textContent = collapsed ? "🔍" : "»";
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+  }
+
+  function setCollapsed(collapsed) {
+    document.documentElement.classList.toggle(COLLAPSED, collapsed);
+    try {
+      localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+    } catch {
+      // 保存できなくても切り替え自体は動かす
+    }
+    updateToggle();
+  }
+
+  function createToggle() {
+    const button = document.createElement("button");
+    button.id = "xct-sidebar-toggle";
+    button.type = "button";
+    button.addEventListener("click", () => {
+      const collapsed = !document.documentElement.classList.contains(COLLAPSED);
+      setCollapsed(collapsed);
+      // 開いたときはすぐ入力できるよう検索欄にカーソルを移す
+      if (!collapsed) requestAnimationFrame(() => document.querySelector(SEL.searchInput)?.focus());
+    });
+    return button;
+  }
+
+  function handleSidebar() {
+    if (!document.body) return;
+    if (!toggle) {
+      toggle = createToggle();
+      updateToggle();
+    }
+    if (!toggle.isConnected) document.body.appendChild(toggle);
+    // サイドバーがない画面（ウィンドウが狭いとき・一部のページ）ではボタンも出さない
+    toggle.hidden = !document.querySelector(SEL.sidebar);
+  }
+
+  // 描画前に状態を反映し、サイドバーが一瞬見えるのを防ぐ（document_start でも <html> はある）
+  document.documentElement.classList.toggle(COLLAPSED, loadCollapsed());
+
   // ---- 監視 ----
   let scheduled = false;
   let warned = false;
@@ -141,6 +207,7 @@
     try {
       handleTabs();
       handleAds();
+      handleSidebar();
     } catch (e) {
       // 毎フレーム同じエラーが流れないよう、警告は1回だけ出す
       if (!warned) {
