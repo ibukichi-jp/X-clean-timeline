@@ -1,13 +1,13 @@
 {
   "name": "x-clean-timeline",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
-  "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにするChrome拡張機能",
+  "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにし、背景のテーマ切り替えと Twitter の鳥のロゴ・タブの題名を加えるChrome拡張機能",
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "test": "node tests/content.test.js && node tests/sidebar.test.js && node tests/nav.test.js"
+    "test": "node tests/content.test.js && node tests/sidebar.test.js && node tests/nav.test.js && node tests/theme.test.js"
   },
   "devDependencies": {
     "jsdom": "31.0.1"

@@ -22,7 +22,8 @@
  * 隠す項目の指定は content.js が <style id="xct-nav-style"> に書き出す。
  */
 
-/* 編集ボタン（メインメニューの末尾） */
+/* テーマ切り替えボタンと編集ボタン（メインメニューの末尾） */
+#xct-theme,
 #xct-nav-edit {
   width: 40px;
   height: 40px;
@@ -36,6 +37,7 @@
   cursor: pointer;
 }
 
+#xct-theme:hover,
 #xct-nav-edit:hover {
   background: rgba(128, 128, 128, 0.35);
 }
@@ -46,8 +48,26 @@ html.xct-nav-editing #xct-nav-edit {
   color: #fff;
 }
 
-html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not(#xct-nav-edit):not([data-testid="AppTabBar_More_Menu"]) {
+html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not([id^="xct-"]):not([data-testid="AppTabBar_More_Menu"]) {
   outline: 1px dashed rgba(128, 128, 128, 0.7);
   outline-offset: -2px;
   border-radius: 9999px;
+}
+
+/*
+ * 背景のテーマと Twitter の鳥のロゴ
+ * 色の上書きとロゴの指定は content.js が <style id="xct-theme-style"> に書き出す。
+ */
+
+/* ツイッターブルーでは、青い背景に溶け込まないようボタンを白っぽくする */
+html.xct-theme-blue :is(#xct-theme, #xct-nav-edit) {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+html.xct-theme-blue :is(#xct-theme, #xct-nav-edit):hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+html.xct-theme-blue.xct-nav-editing #xct-nav-edit {
+  background: #0f1419;
 }
