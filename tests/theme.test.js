@@ -1,4 +1,4 @@
-// 背景のテーマ切り替えと Twitter の鳥のロゴ（content.js + styles.css）を X 風の模擬 DOM 上で確かめるテスト
+// 背景のテーマ切り替えと Twitter の鳥のロゴ・タブの題名（content.js + styles.css）を X 風の模擬 DOM 上で確かめるテスト
 // 実行: npm test
 const fs = require("fs");
 const path = require("path");
@@ -69,7 +69,6 @@ async function open({ bodyBg = "#000000", stored } = {}) {
 const results = [];
 const check = (name, ok) => results.push([name, ok]);
 
-const BLUE = "rgb(29, 161, 242)";
 const BLACK = "rgb(0, 0, 0)";
 
 (async () => {
@@ -80,33 +79,23 @@ const BLACK = "rgb(0, 0, 0)";
   const button = () => doc.getElementById("xct-theme");
   const root = () => doc.documentElement.classList;
 
-  check("初めは X の設定どおり（テーマのクラスなし）", !root().contains("xct-theme-dark") && !root().contains("xct-theme-blue"));
+  check("初めは X の設定どおり（テーマのクラスなし）", !root().contains("xct-theme-dark"));
   check("初めは X の色のまま", css("page-black", "backgroundColor") === BLACK && css("text-black", "color") === "rgb(231, 233, 234)");
   check("X の表示モード（ブラック）を見分ける", root().contains("xct-src-black"));
   check("テーマのボタンを編集ボタンの前に追加", button()?.nextElementSibling?.id === "xct-nav-edit" && button().parentElement === doc.querySelector("nav"));
   check("ボタンに今のテーマを表示", button().getAttribute("aria-label") === "背景: X の設定どおり");
 
-  // ダーク → ツイッターブルー → X の設定どおり の順に切り替わる
+  // 押すたびに ダーク ⇔ X の設定どおり が切り替わる
   button().click();
   check("1回押すとダーク", root().contains("xct-theme-dark") && w.localStorage.getItem("xct-theme") === "dark");
   check("ダーク: ブラックの背景はそのまま黒", css("page-black", "backgroundColor") === BLACK);
   check("ダーク: body の背景を黒に", w.getComputedStyle(doc.body).backgroundColor === BLACK);
+  check("ダーク: アクセントカラーを Twitter の水色に", css("link", "color") === "rgb(29, 161, 242)" && css("post", "backgroundColor") === "rgb(29, 161, 242)");
+  check("ダーク: 白いボタン（ブラック表示での「フォロー」など）はそのまま", css("page-white", "backgroundColor") === "rgb(255, 255, 255)");
+  check("ダーク: ボタンの表示を更新", button().getAttribute("aria-label") === "背景: ダーク");
 
   button().click();
-  check("2回押すとツイッターブルー", root().contains("xct-theme-blue") && !root().contains("xct-theme-dark"));
-  check("ブルー: body の背景を水色に", w.getComputedStyle(doc.body).backgroundColor === BLUE);
-  check("ブルー: 画面の背景（黒）を水色に", css("page-black", "backgroundColor") === BLUE);
-  check("ブルー: 半透明のヘッダーも水色に", css("header-black", "backgroundColor") === "rgba(29, 161, 242, 0.85)");
-  check("ブルー: 本文の文字を黒に", css("text-black", "color") === "rgb(15, 20, 25)");
-  check("ブルー: 薄い文字も読める濃さに", css("sub-black", "color") === "rgba(15, 20, 25, 0.75)");
-  check("ブルー: リンクを白に", css("link", "color") === "rgb(255, 255, 255)");
-  check("ブルー: 青いボタンを黒に", css("post", "backgroundColor") === "rgb(15, 20, 25)");
-  check("ブルー: 区切り線を半透明の黒に", css("border-black", "borderBottomColor") === "rgba(15, 20, 25, 0.2)");
-  check("ブルー: 白いボタン（ブラック表示での「フォロー」など）はそのまま", css("page-white", "backgroundColor") === "rgb(255, 255, 255)");
-  check("ブルー: ボタンの表示を更新", button().getAttribute("aria-label") === "背景: ツイッターブルー");
-
-  button().click();
-  check("3回押すと X の設定どおりに戻る", !root().contains("xct-theme-blue") && css("page-black", "backgroundColor") === BLACK);
+  check("もう一度押すと X の設定どおりに戻る", !root().contains("xct-theme-dark") && css("link", "color") === "rgb(29, 155, 240)");
   check("X の設定どおりも保存", w.localStorage.getItem("xct-theme") === "x");
 
   // ロゴとタブのアイコン
@@ -152,13 +141,18 @@ const BLACK = "rgb(0, 0, 0)";
   w.close();
 
   // ---- X がダークブルー表示のとき ----
-  w = await open({ bodyBg: "#15202B", stored: "blue" });
+  w = await open({ bodyBg: "#15202B", stored: "dark" });
   doc = w.document;
   const css3 = (id, prop) => w.getComputedStyle(doc.getElementById(id))[prop];
   check("X の表示モード（ダークブルー）を見分ける", doc.documentElement.classList.contains("xct-src-dim"));
-  check("ダークブルー → ブルー: 紺の背景を水色に", css3("page-dim", "backgroundColor") === BLUE);
-  check("ダークブルー → ブルー: 白い文字を黒に", css3("text-dim", "color") === "rgb(15, 20, 25)");
-  check("ブルー: ロゴを白い鳥に", decodeURIComponent(w.getComputedStyle(doc.getElementById("logo")).backgroundImage).includes("#ffffff"));
+  check("ダークブルー → ダーク: 紺の背景を黒に", css3("page-dim", "backgroundColor") === BLACK);
+  check("ダークブルー → ダーク: 文字を明るいグレーに", css3("text-dim", "color") === "rgb(231, 233, 234)");
+  w.close();
+
+  // v1.0.5 のツイッターブルーを保存していた場合は、X の設定どおりに戻る
+  w = await open({ stored: "blue" });
+  check("ツイッターブルーの保存値は X の設定どおりに", !w.document.documentElement.className.includes("xct-theme-"));
+  check("ロゴは青い鳥", decodeURIComponent(w.getComputedStyle(w.document.getElementById("logo")).backgroundImage).includes("#1da1f2"));
   w.close();
 
   // 保存値が壊れていても動く

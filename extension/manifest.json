@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "X Clean Timeline",
-  "version": "1.0.5",
-  "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにします。背景をダークやツイッターブルーに切り替え、ロゴとタブの題名を Twitter に戻します。",
+  "version": "1.0.6",
+  "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにします。ポストのインプレッション数を隠し、背景をダークに切り替え、ロゴとタブの題名を Twitter に戻します。",
   "content_scripts": [
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],

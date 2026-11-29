@@ -2,9 +2,10 @@
 // 1. ホームの「おすすめ / For you」タブを非表示にし、「フォロー中」を自動で選択
 // 2. タイムライン上の広告（プロモーション）ポストを非表示
 // 3. 左サイドバー（メインメニュー）の項目を選んで隠す（隠した項目は編集モードで元に戻せる）
-// 4. 背景のテーマ（X の設定どおり / ダーク / ツイッターブルー）を左メニューのボタンで切り替える
+// 4. 背景のテーマ（X の設定どおり / ダーク）を左メニューのボタンで切り替える
 // 5. X のロゴとタブのアイコンを Twitter 時代の鳥に戻し、タブの題名の「/ X」を「/ Twitter」にする
-// ※ 右サイドバーを消してタイムラインを広げる処理は styles.css だけで行う
+// 6. ポストのインプレッション数（表示回数）を隠す
+// ※ 右サイドバーを消してタイムラインを広げる処理と、ポストの下のインプレッション数を隠す処理は styles.css で行う
 
 (() => {
   "use strict";
@@ -266,8 +267,8 @@
   // （例: r-kemksi = background-color: rgba(0,0,0,1.00)）。同じ計算でクラス名を求め、色を上書きする。
   const THEME_KEY = "xct-theme";
   const THEME_ID = "xct-theme";
-  const THEME_NAMES = { x: "X の設定どおり", dark: "ダーク", blue: "ツイッターブルー" };
-  const THEME_ORDER = ["x", "dark", "blue"];
+  const THEME_NAMES = { x: "X の設定どおり", dark: "ダーク" };
+  const THEME_ORDER = ["x", "dark"];
 
   // X の3つの表示モード（ライト / ダークブルー / ブラック）が使う色
   const X_PALETTES = {
@@ -292,13 +293,7 @@
   const THEME_COLORS = {
     dark: {
       bg: "#000000", header: "rgba(0, 0, 0, 0.65)", surface: "#16181c", text: "#e7e9ea", sub: "#71767b",
-      border: "#2f3336", accent: "#1da1f2", accentBg: "#1da1f2", accentBgHover: "#1a91da", logo: "#1da1f2",
-    },
-    // 背景を Twitter の水色にする。文字は読みやすい黒に、水色と重なるリンクは白に、青いボタンは黒にする
-    blue: {
-      bg: "#1da1f2", header: "rgba(29, 161, 242, 0.85)", surface: "rgba(255, 255, 255, 0.25)", text: "#0f1419",
-      sub: "rgba(15, 20, 25, 0.75)", border: "rgba(15, 20, 25, 0.2)", accent: "#ffffff", accentBg: "#0f1419",
-      accentBgHover: "#272c30", logo: "#ffffff",
+      border: "#2f3336", accent: "#1da1f2", accentBg: "#1da1f2", accentBgHover: "#1a91da",
     },
   };
 
@@ -439,13 +434,9 @@
   const LOGO = ['header[role="banner"] h1 a svg', "#placeholder > svg"].join(", ");
 
   function buildLogoCss() {
-    const logo = (color) => `background: url("${birdSvg(color)}") center / contain no-repeat !important;`;
     return [
       `:is(${LOGO}) > * { visibility: hidden !important; }`,
-      `:is(${LOGO}) { ${logo(TWITTER_BLUE)} }`,
-      ...Object.entries(THEME_COLORS)
-        .filter(([, c]) => c.logo !== TWITTER_BLUE)
-        .map(([t, c]) => `html.xct-theme-${t} :is(${LOGO}) { ${logo(c.logo)} }`),
+      `:is(${LOGO}) { background: url("${birdSvg(TWITTER_BLUE)}") center / contain no-repeat !important; }`,
     ].join("\n");
   }
 
@@ -489,6 +480,32 @@
     handleTitle();
   }
 
+  // ---- 6. インプレッション数 ----
+  // タイムラインのポストの下にある数（アナリティクスへのリンク）は styles.css で隠す。
+  // ここでは、開いたポストの日時の横に出る「1.2万 件の表示」を隠す
+  const VIEW_LABELS = new Set(["件の表示", "Views", "View"]);
+  // 開いたポスト（タイムラインのポストと違い tabindex="-1" が付く）
+  const FOCAL_TWEET = `${SEL.tweet}[tabindex="-1"]`;
+
+  function handleViews() {
+    for (const article of document.querySelectorAll(FOCAL_TWEET)) {
+      for (const span of article.querySelectorAll("span")) {
+        if (span.children.length > 0 || !VIEW_LABELS.has(labelOf(span))) continue;
+        if (span.closest(SEL.labelExclude) || inQuotedPost(span, article)) continue;
+        // 数とラベルをまとめた枠を隠す。日時まで含む大きな枠だったら、ラベルだけを隠す
+        const box = span.closest("div");
+        const target = box && article.contains(box) && !box.querySelector("time") ? box : span;
+        if (target.classList.contains(HIDDEN)) continue;
+        target.classList.add(HIDDEN);
+        target.dataset.xctReason = "views";
+        // 日時との間の「·」も隠す
+        const sep = target.previousElementSibling;
+        if (sep && labelOf(sep) === "·") sep.classList.add(HIDDEN);
+        log("インプレッション数を非表示");
+      }
+    }
+  }
+
   renderNavStyle();
   applyTheme();
 
@@ -510,6 +527,7 @@
       handleAds();
       handleNav();
       handleTheme();
+      handleViews();
     } catch (e) {
       // 毎フレーム同じエラーが流れないよう、警告は1回だけ出す
       if (!warned) {

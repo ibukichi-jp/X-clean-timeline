@@ -18,6 +18,15 @@
 }
 
 /*
+ * ポストの下のボタン列にあるインプレッション数（アナリティクスへのリンク）を、入っている枠ごと隠す
+ * 開いたポストの日時の横に出る「件の表示」は content.js が隠す。
+ */
+article[data-testid="tweet"] [role="group"] > div:has(a[href$="/analytics"]),
+article[data-testid="tweet"] [role="group"] a[href$="/analytics"] {
+  display: none !important;
+}
+
+/*
  * 左サイドバー（メインメニュー）の編集
  * 隠す項目の指定は content.js が <style id="xct-nav-style"> に書き出す。
  */
@@ -58,16 +67,3 @@ html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, butto
  * 背景のテーマと Twitter の鳥のロゴ
  * 色の上書きとロゴの指定は content.js が <style id="xct-theme-style"> に書き出す。
  */
-
-/* ツイッターブルーでは、青い背景に溶け込まないようボタンを白っぽくする */
-html.xct-theme-blue :is(#xct-theme, #xct-nav-edit) {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-html.xct-theme-blue :is(#xct-theme, #xct-nav-edit):hover {
-  background: rgba(255, 255, 255, 0.45);
-}
-
-html.xct-theme-blue.xct-nav-editing #xct-nav-edit {
-  background: #0f1419;
-}
