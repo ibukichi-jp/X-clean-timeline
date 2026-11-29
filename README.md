@@ -18,6 +18,8 @@ X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの�
 
 - ホームの「おすすめ」タブを隠し、「フォロー中」を自動で選択します
 - 「広告」「プロモーション」「Ad」「Promoted」「〇〇からの広告」などのラベルが付いたポストを隠します
+- 右サイドバーの検索ボックス以外（Premium の宣伝・本日のニュース・トレンド・おすすめユーザー・フッター）を隠します
+  （`extension/styles.css`。サイドバーに検索ボックスがないページでは何も隠しません）
 - X の表示言語が **日本語または英語** のときのみ動作します
 - 「おすすめ」を一時的に見たいときは、`chrome://extensions` でこの拡張機能をオフにしてください
 
@@ -30,7 +32,8 @@ X-clean-timeline/
 │   ├── content.js
 │   └── styles.css
 ├── tests/
-│   └── content.test.js テスト
+│   ├── content.test.js テスト（広告・タブ）
+│   └── sidebar.test.js テスト（右サイドバー）
 ├── package.json        テスト用（拡張機能の動作には不要）
 └── .node-version       テストに使う Node.js のバージョン
 ```
@@ -52,6 +55,7 @@ XはページのHTML構造をよく変更します。動かなくなったら次
 ## テスト
 
 X の画面構造を真似た HTML の上で `extension/content.js` を動かし、広告の判定とタブの処理を確かめます。
+右サイドバーについては、`extension/styles.css` のルールで正しい要素だけが隠れるかを確かめます。
 
 Node.js **26.13.1** が必要です（`.node-version` で指定しています）。
 [fnm](https://github.com/Schniz/fnm) を `--use-on-cd` 付きで設定していれば、このフォルダに移動したときに自動で切り替わります。
@@ -61,4 +65,4 @@ npm install
 npm test
 ```
 
-X の画面構造が変わってセレクタを直したときは、`tests/content.test.js` の模擬 HTML も実際のページに合わせて更新してください。
+X の画面構造が変わってセレクタを直したときは、`tests/content.test.js` や `tests/sidebar.test.js` の模擬 HTML も実際のページに合わせて更新してください。

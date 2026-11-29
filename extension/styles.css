@@ -2,3 +2,21 @@
 .xct-hidden {
   display: none !important;
 }
+
+/*
+ * 右サイドバー: 検索ボックス以外のパネルを隠す
+ * （Grok/Premium の宣伝・本日のニュース・トレンド・おすすめユーザー・フッター）
+ *
+ * 検索フォームを含む要素の親を探し、その子のうち検索フォームを含まず、
+ * パネルらしい要素（aside / section / nav / 見出し h2）であるか、それを含むものを隠す。
+ * 検索候補のドロップダウン（role="listbox"）は隠さない。
+ * サイドバーに検索ボックスがないページ（話題を検索・検索結果など）では何も隠さない。
+ */
+[data-testid="sidebarColumn"]
+  div:has(> div form[role="search"])
+  > :not(:has(form[role="search"])):is(aside, :has(aside, section, nav, h2)):not(
+    [role="listbox"],
+    :has([role="listbox"])
+  ) {
+  display: none !important;
+}
