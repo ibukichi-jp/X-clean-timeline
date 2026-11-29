@@ -2,9 +2,8 @@
 // 1. ホームの「おすすめ / For you」タブを非表示にし、「フォロー中」を自動で選択
 // 2. タイムライン上の広告（プロモーション）ポストを非表示
 // 3. 左サイドバー（メインメニュー）の項目を選んで隠す（隠した項目は編集モードで元に戻せる）
-// 4. 背景のテーマ（X の設定どおり / ダーク）を左メニューのボタンで切り替える
-// 5. X のロゴとタブのアイコンを Twitter 時代の鳥に戻し、タブの題名の「/ X」を「/ Twitter」にする
-// 6. ポストのインプレッション数（表示回数）を隠す
+// 4. X のロゴとタブのアイコンを Twitter 時代の鳥に戻し、タブの題名の「/ X」を「/ Twitter」にする
+// 5. ポストのインプレッション数（表示回数）を隠す
 // ※ 右サイドバーを消してタイムラインを広げる処理と、ポストの下のインプレッション数を隠す処理は styles.css で行う
 
 (() => {
@@ -174,7 +173,7 @@
 
   function navItemOf(target) {
     const item = target.closest?.(`${SEL.nav} > a, ${SEL.nav} > button`);
-    if (!item || item.id.startsWith("xct-")) return null; // この拡張機能が足したボタン
+    if (!item || item.id === NAV_EDIT_ID) return null;
     const key = navKey(item);
     return key && !NAV_KEEP.has(key) ? { item, key } : null;
   }
@@ -252,173 +251,11 @@
       navEdit = createNavEdit();
       updateNavEdit();
     }
-    if (!themeButton) {
-      themeButton = createThemeButton();
-      updateThemeButton();
-    }
-    // X がメニューを描き直すと消えるので、そのたびに末尾へ付け直す（テーマ → 編集 の順）
-    if (themeButton.parentElement !== nav || navEdit.parentElement !== nav || navEdit.previousElementSibling !== themeButton) {
-      nav.append(themeButton, navEdit);
-    }
+    // X がメニューを描き直すと消えるので、そのたびに末尾へ付け直す
+    if (navEdit.parentElement !== nav) nav.appendChild(navEdit);
   }
 
-  // ---- 4. 背景のテーマ ----
-  // X（React Native for Web）は色をクラスで指定し、クラス名は「プロパティ名 + 値」のハッシュで決まる
-  // （例: r-kemksi = background-color: rgba(0,0,0,1.00)）。同じ計算でクラス名を求め、色を上書きする。
-  const THEME_KEY = "xct-theme";
-  const THEME_ID = "xct-theme";
-  const THEME_NAMES = { x: "X の設定どおり", dark: "ダーク" };
-  const THEME_ORDER = ["x", "dark"];
-
-  // X の3つの表示モード（ライト / ダークブルー / ブラック）が使う色
-  const X_PALETTES = {
-    light: {
-      bg: [255, 255, 255], header: [255, 255, 255, 0.85], text: [15, 20, 25], sub: [83, 100, 113],
-      surface: [[247, 249, 249], [239, 243, 244]], border: [[239, 243, 244], [207, 217, 222]],
-    },
-    dim: {
-      bg: [21, 32, 43], header: [21, 32, 43, 0.75], text: [247, 249, 249], sub: [139, 152, 165],
-      surface: [[30, 39, 50], [39, 51, 64]], border: [[56, 68, 77], [66, 83, 100]],
-    },
-    black: {
-      bg: [0, 0, 0], header: [0, 0, 0, 0.65], text: [231, 233, 234], sub: [113, 118, 123],
-      surface: [[22, 24, 28], [32, 35, 39]], border: [[47, 51, 54], [51, 54, 57]],
-    },
-  };
-  // X のアクセントカラー（リンク・ポストするボタンなど）と、ボタンにカーソルを乗せたときの色
-  const X_ACCENT = [29, 155, 240];
-  const X_ACCENT_HOVER = [26, 140, 216];
-
-  // テーマごとの置き換え先の色
-  const THEME_COLORS = {
-    dark: {
-      bg: "#000000", header: "rgba(0, 0, 0, 0.65)", surface: "#16181c", text: "#e7e9ea", sub: "#71767b",
-      border: "#2f3336", accent: "#1da1f2", accentBg: "#1da1f2", accentBgHover: "#1a91da",
-    },
-  };
-
-  const BORDER_PROPS = ["borderColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"];
-
-  // React Native for Web がクラス名に使うハッシュ（murmurhash2, seed 1）
-  function murmurhash2(str, seed) {
-    const mul = (a) => (a & 0xffff) * 0x5bd1e995 + ((((a >>> 16) * 0x5bd1e995) & 0xffff) << 16);
-    let l = str.length;
-    let h = seed ^ l;
-    let i = 0;
-    while (l >= 4) {
-      let k =
-        (str.charCodeAt(i) & 0xff) |
-        ((str.charCodeAt(i + 1) & 0xff) << 8) |
-        ((str.charCodeAt(i + 2) & 0xff) << 16) |
-        ((str.charCodeAt(i + 3) & 0xff) << 24);
-      k = mul(k);
-      k ^= k >>> 24;
-      k = mul(k);
-      h = mul(h) ^ k;
-      l -= 4;
-      i += 4;
-    }
-    if (l === 3) h ^= (str.charCodeAt(i + 2) & 0xff) << 16;
-    if (l >= 2) h ^= (str.charCodeAt(i + 1) & 0xff) << 8;
-    if (l >= 1) {
-      h ^= str.charCodeAt(i) & 0xff;
-      h = mul(h);
-    }
-    h ^= h >>> 13;
-    h = mul(h);
-    h ^= h >>> 15;
-    return h >>> 0;
-  }
-
-  const rgba = ([r, g, b, a = 1]) => `rgba(${r},${g},${b},${a.toFixed(2)})`;
-  const xClass = (prop, color) => "r-" + murmurhash2(prop + rgba(color), 1).toString(36);
-  const kebab = (prop) => prop.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
-
-  // テーマ × X の表示モードごとに、色の上書きルールを作る
-  function buildThemeCss() {
-    const rules = [];
-    for (const [theme, to] of Object.entries(THEME_COLORS)) {
-      rules.push(`html.xct-theme-${theme} body { background-color: ${to.bg} !important; }`);
-      for (const [src, from] of Object.entries(X_PALETTES)) {
-        const pairs = [
-          [["backgroundColor"], from.bg, to.bg],
-          [["backgroundColor"], from.header, to.header],
-          ...from.surface.map((c) => [["backgroundColor"], c, to.surface]),
-          [["backgroundColor"], X_ACCENT, to.accentBg],
-          [["backgroundColor"], X_ACCENT_HOVER, to.accentBgHover],
-          [["color"], from.text, to.text],
-          [["color"], from.sub, to.sub],
-          [["color"], X_ACCENT, to.accent],
-          ...from.border.map((c) => [BORDER_PROPS, c, to.border]),
-          [BORDER_PROPS, X_ACCENT, to.accent],
-        ];
-        const scope = `html.xct-theme-${theme}.xct-src-${src}`;
-        for (const [props, color, value] of pairs) {
-          for (const prop of props) {
-            rules.push(`${scope} .${xClass(prop, color)} { ${kebab(prop)}: ${value} !important; }`);
-          }
-        }
-      }
-    }
-    return rules.join("\n");
-  }
-
-  function loadTheme() {
-    try {
-      const theme = localStorage.getItem(THEME_KEY);
-      return THEME_ORDER.includes(theme) ? theme : "x";
-    } catch {
-      return "x";
-    }
-  }
-
-  let theme = loadTheme();
-
-  function applyTheme() {
-    const root = document.documentElement;
-    for (const t of THEME_ORDER) root.classList.toggle(`xct-theme-${t}`, t === theme && t !== "x");
-  }
-
-  // 今の X の表示モード。X が body に直接書く背景色で見分ける（上書きした色は style 属性に出ない）
-  function xSourceTheme() {
-    const color = document.body?.style.backgroundColor || "";
-    const [r, g, b] = (color.match(/\d+/g) || []).map(Number);
-    if (r === 21 && g === 32 && b === 43) return "dim";
-    if (r === 0 && g === 0 && b === 0) return "black";
-    return "light";
-  }
-
-  let themeButton = null;
-
-  function updateThemeButton() {
-    if (!themeButton) return;
-    const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
-    const label = `背景: ${THEME_NAMES[theme]}`;
-    themeButton.textContent = "◐";
-    themeButton.title = `${label}（クリックで「${THEME_NAMES[next]}」に切り替え）`;
-    themeButton.setAttribute("aria-label", label);
-    themeButton.dataset.theme = theme;
-  }
-
-  function createThemeButton() {
-    const button = document.createElement("button");
-    button.id = THEME_ID;
-    button.type = "button";
-    button.addEventListener("click", () => {
-      theme = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
-      try {
-        localStorage.setItem(THEME_KEY, theme);
-      } catch {
-        // 保存できなくても、このページを開いている間は切り替えが効く
-      }
-      applyTheme();
-      updateThemeButton();
-      log("背景のテーマを切り替え:", theme);
-    });
-    return button;
-  }
-
-  // ---- 5. Twitter の鳥のロゴ ----
+  // ---- 4. Twitter の鳥のロゴ・タブの題名 ----
   const BIRD_PATH =
     "M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z";
   const TWITTER_BLUE = "#1da1f2";
@@ -440,9 +277,9 @@
     ].join("\n");
   }
 
-  const themeStyle = document.createElement("style");
-  themeStyle.id = "xct-theme-style";
-  themeStyle.textContent = buildLogoCss() + "\n" + buildThemeCss();
+  const logoStyle = document.createElement("style");
+  logoStyle.id = "xct-logo-style";
+  logoStyle.textContent = buildLogoCss();
 
   // タブのアイコン。X が通知の有無で差し替えるので、変わるたびに鳥へ戻す
   const FAVICON = birdSvg(TWITTER_BLUE);
@@ -471,16 +308,13 @@
     if (fixed !== title) document.title = fixed;
   }
 
-  function handleTheme() {
-    if (!themeStyle.isConnected) document.documentElement.appendChild(themeStyle);
-    const root = document.documentElement;
-    const src = xSourceTheme();
-    for (const s of Object.keys(X_PALETTES)) root.classList.toggle(`xct-src-${s}`, s === src);
+  function handleBrand() {
+    if (!logoStyle.isConnected) document.documentElement.appendChild(logoStyle);
     handleFavicon();
     handleTitle();
   }
 
-  // ---- 6. インプレッション数 ----
+  // ---- 5. インプレッション数 ----
   // タイムラインのポストの下にある数（アナリティクスへのリンク）は styles.css で隠す。
   // ここでは、開いたポストの日時の横に出る「1.2万 件の表示」を隠す
   const VIEW_LABELS = new Set(["件の表示", "Views", "View"]);
@@ -507,11 +341,12 @@
   }
 
   renderNavStyle();
-  applyTheme();
 
-  // v1.0.3 の右サイドバー折りたたみで使っていた保存値を片付ける
+  // 以前のバージョンで使っていた保存値を片付ける
+  // （v1.0.3 の右サイドバー折りたたみ、v1.0.5〜1.0.6 の背景のテーマ）
   try {
     localStorage.removeItem("xct-sidebar-collapsed");
+    localStorage.removeItem("xct-theme");
   } catch {
     // 何もしない
   }
@@ -526,7 +361,7 @@
       handleTabs();
       handleAds();
       handleNav();
-      handleTheme();
+      handleBrand();
       handleViews();
     } catch (e) {
       // 毎フレーム同じエラーが流れないよう、警告は1回だけ出す

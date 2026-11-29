@@ -31,8 +31,7 @@ article[data-testid="tweet"] [role="group"] a[href$="/analytics"] {
  * 隠す項目の指定は content.js が <style id="xct-nav-style"> に書き出す。
  */
 
-/* テーマ切り替えボタンと編集ボタン（メインメニューの末尾） */
-#xct-theme,
+/* 編集ボタン（メインメニューの末尾） */
 #xct-nav-edit {
   width: 40px;
   height: 40px;
@@ -46,7 +45,6 @@ article[data-testid="tweet"] [role="group"] a[href$="/analytics"] {
   cursor: pointer;
 }
 
-#xct-theme:hover,
 #xct-nav-edit:hover {
   background: rgba(128, 128, 128, 0.35);
 }
@@ -57,13 +55,43 @@ html.xct-nav-editing #xct-nav-edit {
   color: #fff;
 }
 
-html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not([id^="xct-"]):not([data-testid="AppTabBar_More_Menu"]) {
+html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not(#xct-nav-edit):not([data-testid="AppTabBar_More_Menu"]) {
   outline: 1px dashed rgba(128, 128, 128, 0.7);
   outline-offset: -2px;
   border-radius: 9999px;
 }
 
 /*
- * 背景のテーマと Twitter の鳥のロゴ
- * 色の上書きとロゴの指定は content.js が <style id="xct-theme-style"> に書き出す。
+ * Twitter の鳥のロゴ
+ * ロゴの指定は content.js が <style id="xct-logo-style"> に書き出す。
  */
+
+/*
+ * いいね（ハート）を Twitter の昔の「ふぁぼ」（星）にする
+ * ハートの図形を隠し、星の形に切り抜いた背景を文字色で塗る。いいね済み（data-testid="unlike"）は金色にする。
+ */
+:is([data-testid="like"], [data-testid="unlike"]) svg {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.7 6.78 7.29.48-5.62 4.66 1.8 7.07L12 17.5l-6.17 3.89 1.8-7.07-5.62-4.66 7.29-.48z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.7 6.78 7.29.48-5.62 4.66 1.8 7.07L12 17.5l-6.17 3.89 1.8-7.07-5.62-4.66 7.29-.48z'/%3E%3C/svg%3E") center / contain no-repeat;
+  background-color: currentColor;
+}
+
+:is([data-testid="like"], [data-testid="unlike"]) svg > * {
+  visibility: hidden !important;
+}
+
+/* いいね済み・カーソルを乗せたときは、ピンクの代わりに金色 */
+[data-testid="unlike"] svg,
+[data-testid="like"]:hover svg {
+  background-color: #ffac33 !important;
+}
+
+[data-testid="unlike"] [data-testid="app-text-transition-container"],
+[data-testid="like"]:hover [data-testid="app-text-transition-container"] {
+  color: #ffac33 !important;
+}
+
+/* カーソルを乗せたときの丸い背景（ハートのボタンと同じ位置にある、svg の手前の枠） */
+:is([data-testid="like"], [data-testid="unlike"]):hover div:has(> svg) > div {
+  background-color: rgba(255, 172, 51, 0.1) !important;
+}
