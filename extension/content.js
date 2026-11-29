@@ -1,7 +1,8 @@
 // X Clean Timeline
 // 1. ホームの「おすすめ / For you」タブを非表示にし、「フォロー中」を自動で選択
 // 2. タイムライン上の広告（プロモーション）ポストを非表示
-// 3. 右サイドバーを折りたたむボタンを追加（畳むとタイムラインを広げる）
+// 3. 左サイドバー（メインメニュー）の項目を選んで隠す（隠した項目は編集モードで元に戻せる）
+// ※ 右サイドバーを消してタイムラインを広げる処理は styles.css だけで行う
 
 (() => {
   "use strict";
@@ -27,8 +28,8 @@
     placement: '[data-testid="placementTracking"]',
     pixel: '[data-testid="top-impression-pixel"]',
     userName: '[data-testid="User-Name"]',
-    sidebar: '[data-testid="sidebarColumn"]',
-    searchInput: '[data-testid="sidebarColumn"] [data-testid="SearchBox_Search_Input"]',
+    // 左サイドバーのメインメニュー（表示言語に左右されないよう aria-label は使わない）
+    nav: 'header[role="banner"] nav[role="navigation"]',
     // 広告ラベルを探すときに除外する場所（本文・表示名・リンクカード・動画）
     labelExclude:
       '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="videoPlayer"]',
@@ -135,68 +136,131 @@
     }
   }
 
-  // ---- 3. 右サイドバーの折りたたみ ----
-  // 畳んでいる間は <html> にこのクラスを付ける（隠す処理と幅の調整は styles.css 側）
-  const COLLAPSED = "xct-sidebar-collapsed";
-  const STORAGE_KEY = "xct-sidebar-collapsed";
+  // ---- 3. 左サイドバー（メインメニュー）の項目を選んで隠す ----
+  // 「編集」ボタンを押すと編集モードになり、項目をクリックするたびに表示/非表示が切り替わる。
+  // 隠した項目は編集モード中だけ薄く表示されるので、もう一度クリックすれば元に戻せる。
+  const EDITING = "xct-nav-editing";
+  const NAV_STORAGE_KEY = "xct-hidden-nav";
+  const NAV_EDIT_ID = "xct-nav-edit";
+  // 隠せない項目（「もっと見る」は設定などへの入口なので残す）
+  const NAV_KEEP = new Set(["AppTabBar_More_Menu"]);
 
-  // 保存がなければ畳んだ状態から始める
-  function loadCollapsed() {
+  function loadHiddenNav() {
     try {
-      return localStorage.getItem(STORAGE_KEY) !== "0";
+      const list = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) || "[]");
+      return new Set(Array.isArray(list) ? list.filter((k) => typeof k === "string") : []);
     } catch {
-      return true;
+      return new Set();
     }
   }
 
-  let toggle = null;
+  const hiddenNav = loadHiddenNav();
 
-  function updateToggle() {
-    if (!toggle) return;
-    const collapsed = document.documentElement.classList.contains(COLLAPSED);
-    const label = collapsed ? "検索欄を表示" : "検索欄を隠す";
-    toggle.textContent = collapsed ? "🔍" : "»";
-    toggle.title = label;
-    toggle.setAttribute("aria-label", label);
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-  }
-
-  function setCollapsed(collapsed) {
-    document.documentElement.classList.toggle(COLLAPSED, collapsed);
+  function saveHiddenNav() {
     try {
-      localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+      localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify([...hiddenNav]));
     } catch {
-      // 保存できなくても切り替え自体は動かす
+      // 保存できなくても、このページを開いている間は切り替えが効く
     }
-    updateToggle();
   }
 
-  function createToggle() {
+  // 項目を見分けるキー: data-testid があればそれ、なければリンク先（Grok・履歴など）
+  function navKey(item) {
+    return item.getAttribute("data-testid") || item.getAttribute("href") || null;
+  }
+
+  function navItemOf(target) {
+    const item = target.closest?.(`${SEL.nav} > a, ${SEL.nav} > button`);
+    if (!item || item.id === NAV_EDIT_ID) return null;
+    const key = navKey(item);
+    return key && !NAV_KEEP.has(key) ? { item, key } : null;
+  }
+
+  // 隠す項目は <style> で指定する（項目が描画された瞬間から効くので、一瞬見えることがない）
+  const navStyle = document.createElement("style");
+  navStyle.id = "xct-nav-style";
+
+  function renderNavStyle() {
+    const selectors = [...hiddenNav].map((key) => {
+      const attr = key.startsWith("/") ? "href" : "data-testid";
+      return `${SEL.nav} > [${attr}="${key.replace(/["\\]/g, "\\$&")}"]`;
+    });
+    navStyle.textContent = selectors.length
+      ? `html:not(.${EDITING}) :is(${selectors.join(", ")}) { display: none !important; }\n` +
+        `html.${EDITING} :is(${selectors.join(", ")}) { opacity: 0.35; }`
+      : "";
+  }
+
+  let navEdit = null;
+
+  function updateNavEdit() {
+    if (!navEdit) return;
+    const editing = document.documentElement.classList.contains(EDITING);
+    const label = editing ? "メニューの編集を終える" : "メニューの項目を編集";
+    navEdit.textContent = editing ? "✓" : "✎";
+    navEdit.title = editing ? `${label}（項目をクリックすると表示/非表示を切り替えます）` : label;
+    navEdit.setAttribute("aria-label", label);
+    navEdit.setAttribute("aria-pressed", String(editing));
+  }
+
+  function setEditing(editing) {
+    document.documentElement.classList.toggle(EDITING, editing);
+    updateNavEdit();
+  }
+
+  function createNavEdit() {
     const button = document.createElement("button");
-    button.id = "xct-sidebar-toggle";
+    button.id = NAV_EDIT_ID;
     button.type = "button";
     button.addEventListener("click", () => {
-      const collapsed = !document.documentElement.classList.contains(COLLAPSED);
-      setCollapsed(collapsed);
-      // 開いたときはすぐ入力できるよう検索欄にカーソルを移す
-      if (!collapsed) requestAnimationFrame(() => document.querySelector(SEL.searchInput)?.focus());
+      setEditing(!document.documentElement.classList.contains(EDITING));
     });
     return button;
   }
 
-  function handleSidebar() {
-    if (!document.body) return;
-    if (!toggle) {
-      toggle = createToggle();
-      updateToggle();
+  // 編集モード中は、項目のクリックで画面を移動せず、表示/非表示を切り替える
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!document.documentElement.classList.contains(EDITING)) return;
+      const found = navItemOf(event.target);
+      if (!found) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (hiddenNav.has(found.key)) hiddenNav.delete(found.key);
+      else hiddenNav.add(found.key);
+      saveHiddenNav();
+      renderNavStyle();
+      log("メニュー項目の表示を切り替え:", found.key, hiddenNav.has(found.key) ? "非表示" : "表示");
+    },
+    true,
+  );
+
+  // Esc で編集モードを終える
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && document.documentElement.classList.contains(EDITING)) setEditing(false);
+  });
+
+  function handleNav() {
+    if (!navStyle.isConnected) document.documentElement.appendChild(navStyle);
+    const nav = document.querySelector(SEL.nav);
+    if (!nav) return;
+    if (!navEdit) {
+      navEdit = createNavEdit();
+      updateNavEdit();
     }
-    if (!toggle.isConnected) document.body.appendChild(toggle);
-    // サイドバーがない画面（ウィンドウが狭いとき・一部のページ）ではボタンも出さない
-    toggle.hidden = !document.querySelector(SEL.sidebar);
+    // X がメニューを描き直すと消えるので、そのたびに末尾へ付け直す
+    if (navEdit.parentElement !== nav) nav.appendChild(navEdit);
   }
 
-  // 描画前に状態を反映し、サイドバーが一瞬見えるのを防ぐ（document_start でも <html> はある）
-  document.documentElement.classList.toggle(COLLAPSED, loadCollapsed());
+  renderNavStyle();
+
+  // v1.0.3 の右サイドバー折りたたみで使っていた保存値を片付ける
+  try {
+    localStorage.removeItem("xct-sidebar-collapsed");
+  } catch {
+    // 何もしない
+  }
 
   // ---- 監視 ----
   let scheduled = false;
@@ -207,7 +271,7 @@
     try {
       handleTabs();
       handleAds();
-      handleSidebar();
+      handleNav();
     } catch (e) {
       // 毎フレーム同じエラーが流れないよう、警告は1回だけ出す
       if (!warned) {

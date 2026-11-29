@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "X Clean Timeline",
-  "version": "1.0.3",
-  "description": "X(Twitter)の「おすすめ」タブを非表示にし、タイムラインの広告ツイートと右サイドバーの検索以外の項目を隠して折りたためるようにします。",
+  "version": "1.0.4",
+  "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにします。",
   "content_scripts": [
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],
