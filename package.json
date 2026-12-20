@@ -1,6 +1,6 @@
 {
   "name": "x-clean-timeline",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "X(Twitter)の「おすすめ」タブと広告ポストを隠し、右サイドバーを消してタイムラインを広げ、左メニューの項目を選んで隠せるようにし、インプレッション数を隠し、ロゴ・タブの題名・いいねの星を Twitter 時代のものに戻すChrome拡張機能",
   "engines": {
