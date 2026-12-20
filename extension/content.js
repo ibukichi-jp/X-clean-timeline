@@ -31,7 +31,7 @@
     pixel: '[data-testid="top-impression-pixel"]',
     userName: '[data-testid="User-Name"]',
     // 左サイドバーのメインメニュー（表示言語に左右されないよう aria-label は使わない）
-    nav: 'header[role="banner"] nav[role="navigation"]',
+    nav: ':is(header[role="banner"] nav[role="navigation"], [data-app-frame-nav] nav)',
     // 広告ラベルを探すときに除外する場所（本文・表示名・リンクカード・動画）
     labelExclude:
       '[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="card.wrapper"], [data-testid="videoPlayer"]',
@@ -62,8 +62,9 @@
     let followingTab = null;
     for (const tab of document.querySelectorAll(SEL.tab)) {
       const label = labelOf(tab);
-      if (FOR_YOU_LABELS.has(label)) forYouTab = tab;
-      else if (FOLLOWING_LABELS.has(label)) followingTab = tab;
+      const timeline = tab.getAttribute("data-pinned-timeline");
+      if (timeline === "for-you" || FOR_YOU_LABELS.has(label)) forYouTab = tab;
+      else if (timeline === "following" || FOLLOWING_LABELS.has(label)) followingTab = tab;
     }
 
     // 切り替え先が見つからないときは何もしない（タブだけ消えて戻れなくなるのを防ぐ）
@@ -147,6 +148,13 @@
   // 隠せない項目（「もっと見る」は設定などへの入口なので残す）
   const NAV_KEEP = new Set(["AppTabBar_More_Menu"]);
 
+  // 新しいメニューで data-testid がなくなっても、従来の保存値を引き継ぐ。
+  const NAV_LEGACY_LINKS = new Map([
+    ["AppTabBar_Home_Link", "/home"],
+    ["AppTabBar_Explore_Link", "/explore"],
+    ["AppTabBar_Notifications_Link", "/notifications"],
+  ]);
+
   function loadHiddenNav() {
     try {
       const list = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) || "[]");
@@ -168,7 +176,13 @@
 
   // 項目を見分けるキー: data-testid があればそれ、なければリンク先（Grok・履歴など）
   function navKey(item) {
-    return item.getAttribute("data-testid") || item.getAttribute("href") || null;
+    const testId = item.getAttribute("data-testid");
+    const href = item.getAttribute("href");
+    if (testId) return testId;
+    for (const [key, path] of NAV_LEGACY_LINKS) {
+      if (href === path) return key;
+    }
+    return href;
   }
 
   function navItemOf(target) {
@@ -183,9 +197,11 @@
   navStyle.id = "xct-nav-style";
 
   function renderNavStyle() {
-    const selectors = [...hiddenNav].map((key) => {
+    const selectors = [...hiddenNav].filter((key) => !NAV_KEEP.has(key)).flatMap((key) => {
       const attr = key.startsWith("/") ? "href" : "data-testid";
-      return `${SEL.nav} > [${attr}="${key.replace(/["\\]/g, "\\$&")}"]`;
+      const selector = `${SEL.nav} > [${attr}="${key.replace(/["\\]/g, "\\$&")}"]`;
+      const legacyLink = NAV_LEGACY_LINKS.get(key);
+      return legacyLink ? [selector, `${SEL.nav} > a[href="${legacyLink}"]`] : [selector];
     });
     navStyle.textContent = selectors.length
       ? `html:not(.${EDITING}) :is(${selectors.join(", ")}) { display: none !important; }\n` +
@@ -268,7 +284,11 @@
   }
 
   // 左上のロゴ（ログイン後のメニュー・読み込み中の画面）。元の X の図形を隠し、背景に鳥を描く
-  const LOGO = ['header[role="banner"] h1 a svg', "#placeholder > svg"].join(", ");
+  const LOGO = [
+    'header[role="banner"] h1 a svg',
+    '[data-app-frame-nav] a[aria-label="X"][href="/home"] > svg',
+    "#placeholder > svg",
+  ].join(", ");
 
   function buildLogoCss() {
     return [
