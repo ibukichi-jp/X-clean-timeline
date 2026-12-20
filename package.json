@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node tests/content.test.js && node tests/sidebar.test.js && node tests/nav.test.js && node tests/logo.test.js && node tests/views.test.js && node tests/fav.test.js"
+    "test": "node tests/content.test.js && node tests/sidebar.test.js && node tests/nav.test.js && node tests/logo.test.js && node tests/views.test.js && node tests/fav.test.js && node tests/modern-timeline.test.js"
   },
   "devDependencies": {
     "jsdom": "31.0.1"

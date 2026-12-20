@@ -3,6 +3,13 @@
   display: none !important;
 }
 
+/* 新しいタイムラインの広告は投稿本文ではなく、リスト項目のキーで判定する。
+ * スクロールで同じ要素が通常ポストに再利用されても、非表示が残らない。
+ */
+[data-virtualized] > li[data-key^="promoted-tweet-"] {
+  display: none !important;
+}
+
 /*
  * 右サイドバーを完全に消し、空いた幅の分だけメインのタイムラインを広げる
  * r-1ye8kvj は X がタイムラインの max-width: 600px に使っているクラス。
@@ -15,6 +22,15 @@
 [data-testid="primaryColumn"],
 [data-testid="primaryColumn"] .r-1ye8kvj:not([role="group"]) {
   max-width: none !important;
+}
+
+/* 新レイアウトでは main と aside が同じグリッドに並ぶ。 */
+[data-app-frame] :has(> main + aside) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+[data-app-frame] main + aside {
+  display: none !important;
 }
 
 /*
@@ -55,7 +71,8 @@ html.xct-nav-editing #xct-nav-edit {
   color: #fff;
 }
 
-html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not(#xct-nav-edit):not([data-testid="AppTabBar_More_Menu"]) {
+html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, button):not(#xct-nav-edit):not([data-testid="AppTabBar_More_Menu"]),
+html.xct-nav-editing [data-app-frame-nav] nav > a {
   outline: 1px dashed rgba(128, 128, 128, 0.7);
   outline-offset: -2px;
   border-radius: 9999px;
@@ -70,24 +87,26 @@ html.xct-nav-editing header[role="banner"] nav[role="navigation"] > :is(a, butto
  * いいね（ハート）を Twitter の昔の「ふぁぼ」（星）にする
  * ハートの図形を隠し、星の形に切り抜いた背景を文字色で塗る。いいね済み（data-testid="unlike"）は金色にする。
  */
-:is([data-testid="like"], [data-testid="unlike"]) svg {
+:is([data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"] > button) svg {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.7 6.78 7.29.48-5.62 4.66 1.8 7.07L12 17.5l-6.17 3.89 1.8-7.07-5.62-4.66 7.29-.48z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.7 6.78 7.29.48-5.62 4.66 1.8 7.07L12 17.5l-6.17 3.89 1.8-7.07-5.62-4.66 7.29-.48z'/%3E%3C/svg%3E") center / contain no-repeat;
   background-color: currentColor;
 }
 
-:is([data-testid="like"], [data-testid="unlike"]) svg > * {
+:is([data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"] > button) svg > * {
   visibility: hidden !important;
 }
 
 /* いいね済み・カーソルを乗せたときは、ピンクの代わりに金色 */
 [data-testid="unlike"] svg,
-[data-testid="like"]:hover svg {
+[data-testid="like"]:hover svg,
+[data-engagement-action="like"] > button:is([aria-pressed="true"], :hover) svg {
   background-color: #ffac33 !important;
 }
 
 [data-testid="unlike"] [data-testid="app-text-transition-container"],
-[data-testid="like"]:hover [data-testid="app-text-transition-container"] {
+[data-testid="like"]:hover [data-testid="app-text-transition-container"],
+[data-engagement-action="like"] > button:is([aria-pressed="true"], :hover) > span {
   color: #ffac33 !important;
 }
 

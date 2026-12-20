@@ -47,7 +47,8 @@ X-clean-timeline/
 │   ├── nav.test.js     テスト（左のメニューの項目を隠す）
 │   ├── logo.test.js    テスト（鳥のロゴ・タブのアイコン・タブの題名）
 │   ├── views.test.js   テスト（インプレッション数）
-│   └── fav.test.js     テスト（いいねの星）
+│   ├── fav.test.js     テスト（いいねの星）
+│   └── modern-timeline.test.js テスト（新しいホーム画面）
 ├── package.json        テスト用（拡張機能の動作には不要）
 └── .node-version       テストに使う Node.js のバージョン
 ```
@@ -60,7 +61,7 @@ X-clean-timeline/
 XはページのHTML構造をよく変更します。動かなくなったら次を確認してください。
 
 - DevTools（F12）のコンソールに `[X Clean Timeline]` の警告が出ていないか
-- 隠されたポストの要素には `data-xct-reason` 属性が付き、隠した理由（`placementTracking`、`impression-pixel`、`label:広告` など）が分かります
+- 旧レイアウトでは、隠されたポストの `data-xct-reason` 属性で理由（`placementTracking`、`impression-pixel`、`label:広告` など）が分かります。新レイアウトでは、タイムラインの `data-key` が `promoted-tweet-` で始まる項目を隠します
 - `extension/content.js` 冒頭の `DEBUG` を `true` にすると、隠したポストと理由がコンソールに出ます
 
 直すときは、`extension/content.js` 冒頭のラベル一覧や `SEL` のセレクタを実際のページ（右クリック →「検証」）と見比べて修正してください。
